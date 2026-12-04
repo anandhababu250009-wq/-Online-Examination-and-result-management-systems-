@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Examination and Result Management System</title>
+<style>
+:root{--bg:#f4f2ee;--card:#fffdf9;--tx:#1d2430;--mu:#5f6b7a;--pr:#1d3f7a;--prt:#fff;--bd:#d9d4ca;--ok:#e3f2e6;--okt:#17622b;--er:#fbe7e5;--ert:#9b1c1c;--code:#14181f;--codet:#9be2a8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--tx:#e8ecf2;--mu:#98a4b3;--pr:#6f9be8;--prt:#0d1522;--bd:#2d3643;--ok:#15301f;--okt:#82d69a;--er:#3a1b1b;--ert:#f2a1a1;--code:#0b0e13;--codet:#9be2a8;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0 0 10px;line-height:1.25}
+h1{font-size:1.45rem}h2{font-size:1.2rem}h3{font-size:1.05rem}
+header{border-bottom:2px solid var(--pr);margin-bottom:16px;padding-bottom:10px}
+header p{margin:2px 0 0;color:var(--mu);font-size:.9rem}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.9rem;margin:10px 0 4px;color:var(--mu)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--pr);outline-offset:1px}
+button{background:var(--pr);color:var(--prt);border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--pr);border:1px solid var(--pr)}
+button.link{background:none;color:var(--pr);padding:0;text-decoration:underline;font-weight:400}
+.msg{padding:10px 12px;border-radius:6px;margin-bottom:14px}
+.msg.ok{background:var(--ok);color:var(--okt)}.msg.er{background:var(--er);color:var(--ert)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-weight:600}
+.q{border-top:1px solid var(--bd);padding:14px 0}
+.q p{margin:0 0 8px;font-weight:600}
+.opt{display:flex;gap:10px;align-items:center;padding:6px 0;margin:0;color:var(--tx);font-size:1rem;cursor:pointer}
+.opt input{width:auto}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#tm{font-family:Georgia,serif;font-size:1.3rem;color:var(--pr)}
+.grid{display:grid;gap:0 16px;grid-template-columns:1fr 1fr}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+pre{background:var(--code);color:var(--codet);padding:12px;border-radius:6px;overflow-x:auto;font-size:.82rem;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.note{color:var(--mu);font-size:.88rem}
+@media(prefers-reduced-motion:no-preference){.msg{animation:f .25s}@keyframes f{from{opacity:0}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Online Examination and Result Management System</h1>
+<p>Java Servlets + JSP + JDBC + MySQL project &ndash; browser demo version</p>
+<nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<section class="card">
+<h3>SQL executed (equivalent queries)</h3>
+<pre id="sql"></pre>
+<p class="note">Demo version: data is stored in this browser (localStorage). The Java + JDBC + MySQL version is in the <code>src</code> and <code>WebContent</code> folders of this repository.</p>
+<button class="alt" id="reset" type="button">Reset demo data</button>
+</section>
+</div>
+<script>
+"use strict";
+var KEY = "exam_demo_db_v1";
+function hs(s){var x=5381,i;s=String(s);for(i=0;i<s.length;i++){x=((x<<5)+x+s.charCodeAt(i))>>>0}return x.toString(16)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function seed(){
+  var qs=[
+    [1,"Which keyword is used to inherit a class in Java?","implements","extends","inherits","super","B"],
+    [1,"Which of these is not a primitive data type?","int","boolean","String","char","C"],
+    [1,"Which package contains the Scanner class?","java.io","java.util","java.lang","java.sql","B"],
+    [1,"Which method is the entry point of a Java program?","start()","run()","main()","init()","C"],
+    [1,"Which collection class does not allow duplicate elements?","ArrayList","LinkedList","Vector","HashSet","D"],
+    [2,"Which SQL command is used to retrieve data?","INSERT","SELECT","UPDATE","DELETE","B"],
+    [2,"Which key uniquely identifies a row in a table?","Foreign key","Primary key","Candidate list","Index key","B"],
+    [2,"Which command removes a table permanently?","DELETE","TRUNCATE","DROP","REMOVE","C"],
+    [2,"Which clause is used to filter rows?","ORDER BY","GROUP BY","WHERE","HAVING TABLE","C"],
+    [2,"Which normal form removes partial dependency?","1NF","2NF","3NF","BCNF","B"]
+  ];
+  return {
+    id:100,
+    students:[{id:1,name:"Admin",email:"admin@college.edu",pw:hs("admin123"),dept:"Exam Cell",role:"ADMIN"}],
+    exams:[{id:1,title:"Java Basics Test",subject:"Java Programming",dur:10,total:5},
+           {id:2,title:"DBMS Fundamentals Test",subject:"Database Management Systems",dur:10,total:5}],
+    questions:qs.map(function(q,i){return {id:i+1,eid:q[0],text:q[1],o:{A:q[2],B:q[3],C:q[4],D:q[5]},ok:q[6],marks:1}}),
+    results:[]
+  };
+}
+function load(){
+  try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.students&&d.exams&&d.questions&&d.results)return d}catch(e){}
+  return seed();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+var db=load(), me=null, view="login", param=null, msg=null, sqlTxt="", timer=null, endAt=0;
+function $(s){return document.querySelector(s)}
+function Q(s){sqlTxt=s}
+function flash(t,m){msg={t:t,m:m}}
+function nid(){db.id+=1;return db.id}
+function attempted(eid){return db.results.some(function(r){return me&&r.sid===me.id&&r.eid===eid})}
+function examById(id){return db.exams.filter(function(e){return e.id===id})[0]}
+
+function nav(){
+  if(!me)return "";
+  var b=function(v,t){return '<button class="alt" type="button" data-go="'+v+'">'+t+'</button>'};
+  var h=me.role==="ADMIN"?b("admin","Admin panel"):b("exams","Exams")+b("results","My results");
+  return h+b("profile","Profile")+b("logout","Logout");
+}
+
+function vLogin(){
+  return '<section class="card"><h2>Student login</h2><form data-f="login">'+
+  '<label for="e">Email</label><input id="e" name="email" type="email" required autocomplete="username">'+
+  '<label for="p">Password</label><input id="p" name="password" type="password" required autocomplete="current-password">'+
+  '<p><button type="submit">Log in</button></p></form>'+
+  '<p>New student? <button class="link" type="button" data-go="register">Register here</button></p>'+
+  '<p class="note">Admin demo login: admin@college.edu / admin123</p></section>';
+}
+function vRegister(){
+  return '<section class="card"><h2>Student registration</h2><form data-f="register">'+
+  '<label for="n">Full name</label><input id="n" name="name" required>'+
+  '<label for="e">Email</label><input id="e" name="email" type="email" required>'+
+  '<label for="d">Department</label><input id="d" name="department" required>'+
+  '<label for="p">Password (at least 4 characters)</label><input id="p" name="password" type="password" minlength="4" required>'+
+  '<p><button type="submit">Register</button> <button class="alt" type="button" data-go="login">Back to login</button></p></form></section>';
+}
+function vExams(){
+  Q("SELECT e.exam_id, e.title, e.subject, e.duration, e.total_marks,\n  (SELECT r.score FROM results r WHERE r.student_id="+me.id+" AND r.exam_id=e.exam_id) AS score\nFROM exams e;");
+  var rows=db.exams.map(function(e){
+    var r=db.results.filter(function(x){return x.sid===me.id&&x.eid===e.id})[0];
+    var qn=db.questions.filter(function(q){return q.eid===e.id}).length;
+    var act=r?'Score: '+r.score+' / '+r.total:(qn?'<button type="button" data-go="exam" data-p="'+e.id+'">Start exam</button>':'No questions yet');
+    return '<tr><td>'+esc(e.title)+'</td><td>'+esc(e.subject)+'</td><td>'+e.dur+' min</td><td>'+e.total+'</td><td>'+act+'</td></tr>';
+  }).join("");
+  return '<section class="card"><h2>Available exams</h2><p class="note">Each exam can be attempted only once.</p><div class="tw"><table><tr><th>Title</th><th>Subject</th><th>Duration</th><th>Marks</th><th></th></tr>'+rows+'</table></div></section>';
+}
+function vExam(){
+  var e=examById(param);
+  var qs=db.questions.filter(function(q){return q.eid===param});
+  Q("SELECT q_id, question_text, option_a, option_b, option_c, option_d, marks\nFROM questions WHERE exam_id="+param+";\n-- correct_option is not selected, so answers are never sent to the browser");
+  var body=qs.map(function(q,i){
+    var o=["A","B","C","D"].map(function(k){
+      return '<label class="opt"><input type="radio" name="q'+q.id+'" value="'+k+'"> <span>'+k+'. '+esc(q.o[k])+'</span></label>';
+    }).join("");
+    return '<div class="q"><p>'+(i+1)+'. '+esc(q.text)+' <span class="note">('+q.marks+' mark)</span></p>'+o+'</div>';
+  }).join("");
+  return '<section class="card"><div class="bar"><h2>'+esc(e.title)+'</h2><div>Time left: <span id="tm">--:--</span></div></div>'+
+  '<form id="examForm" data-f="submit">'+body+'<p><button type="submit">Submit exam</button></p></form></section>';
+}
+function resTable(list,admin){
+  if(!list.length)return '<p class="note">No results yet.</p>';
+  var rows=list.map(function(r){
+    var ex=examById(r.eid), st=db.students.filter(function(s){return s.id===r.sid})[0];
+    return '<tr>'+(admin?'<td>'+esc(st?st.name:"")+'</td>':'')+'<td>'+esc(ex?ex.title:"")+'</td><td>'+r.score+' / '+r.total+'</td><td>'+r.pct+'%</td><td>'+esc(r.grade)+'</td>'+(admin?'':'<td>'+esc(r.date)+'</td>')+'</tr>';
+  }).join("");
+  return '<div class="tw"><table><tr>'+(admin?'<th>Student</th>':'')+'<th>Exam</th><th>Score</th><th>Percentage</th><th>Grade</th>'+(admin?'':'<th>Date</th>')+'</tr>'+rows+'</table></div>';
+}
+function vResults(){
+  Q("SELECT e.title, r.score, r.total, r.percentage, r.grade, r.exam_date\nFROM results r JOIN exams e ON e.exam_id=r.exam_id\nWHERE r.student_id="+me.id+" ORDER BY r.exam_date DESC;");
+  var list=db.results.filter(function(r){return r.sid===me.id}).slice().reverse();
+  return '<section class="card"><h2>My results</h2>'+resTable(list,false)+'</section>';
+}
+function vAdmin(){
+  Q("SELECT s.name, e.title, r.score, r.total, r.percentage, r.grade FROM results r\nJOIN students s ON s.student_id=r.student_id\nJOIN exams e ON e.exam_id=r.exam_id ORDER BY r.exam_date DESC;");
+  var opts=db.exams.map(function(e){return '<option value="'+e.id+'">'+esc(e.title)+'</option>'}).join("");
+  return '<section class="card"><h2>All results</h2>'+resTable(db.results.slice().reverse(),true)+'</section>'+
+  '<section class="card"><h2>Add exam</h2><form data-f="addexam"><div class="grid"><div><label for="t">Title</label><input id="t" name="title" required></div>'+
+  '<div><label for="s">Subject</label><input id="s" name="subject" required></div></div>'+
+  '<label for="du">Duration (minutes)</label><input id="du" name="duration" type="number" min="1" max="180" value="10" required>'+
+  '<p><button type="submit">Add exam</button></p></form></section>'+
+  '<section class="card"><h2>Add question</h2><form data-f="addq"><label for="x">Exam</label><select id="x" name="eid" required>'+opts+'</select>'+
+  '<label for="qt">Question</label><input id="qt" name="text" required>'+
+  '<div class="grid"><div><label for="a">Option A</label><input id="a" name="a" required></div><div><label for="b">Option B</label><input id="b" name="b" required></div>'+
+  '<div><label for="c">Option C</label><input id="c" name="c" required></div><div><label for="d">Option D</label><input id="d" name="d" required></div></div>'+
+  '<div class="grid"><div><label for="k">Correct option</label><select id="k" name="ok"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>'+
+  '<div><label for="m">Marks</label><input id="m" name="marks" type="number" min="1" max="10" value="1" required></div></div>'+
+  '<p><button type="submit">Add question</button></p></form></section>';
+}
+function vProfile(){
+  Q("SELECT name, email, department FROM students WHERE student_id="+me.id+";");
+  return '<section class="card"><h2>My profile</h2><form data-f="profile">'+
+  '<label for="n">Name</label><input id="n" name="name" value="'+esc(me.name)+'" required>'+
+  '<label for="e">Email</label><input id="e" value="'+esc(me.email)+'" disabled>'+
+  '<label for="d">Department</label><input id="d" name="department" value="'+esc(me.dept)+'" required>'+
+  '<p><button type="submit">Save profile</button></p></form></section>';
+}
+
+function render(){
+  clearInterval(timer);
+  if(!me&&view!=="login"&&view!=="register")view="login";
+  if(me&&me.role==="ADMIN"&&(view==="exams"||view==="exam"||view==="results"))view="admin";
+  if(me&&me.role!=="ADMIN"&&view==="admin")view="exams";
+  if(view==="exam"){
+    var e=examById(param);
+    if(!e||!db.questions.some(function(q){return q.eid===param})){flash("er","This exam has no questions yet.");view="exams"}
+    else if(attempted(param)){flash("er","You have already attempted this exam.");view="exams"}
+  }
+  var h="";
+  if(view==="login")h=vLogin();
+  else if(view==="register")h=vRegister();
+  else if(view==="exams")h=vExams();
+  else if(view==="exam")h=vExam();
+  else if(view==="results")h=vResults();
+  else if(view==="admin")h=vAdmin();
+  else if(view==="profile")h=vProfile();
+  $("#app").innerHTML=(msg?'<div class="msg '+msg.t+'" role="status">'+esc(msg.m)+'</div>':"")+h;
+  msg=null;
+  $("#nav").innerHTML=nav();
+  $("#sql").textContent=sqlTxt||"-- SQL queries will appear here as you use the system";
+  if(view==="exam")startTimer();
+}
+function go(v,p){
+  if(v==="logout"){me=null;view="login";param=null;sqlTxt="";render();return}
+  view=v;param=p?Number(p):null;
+  if(v==="exam"){var e=examById(param);endAt=Date.now()+(e?e.dur:10)*60000}
+  render();window.scrollTo(0,0);
+}
+function startTimer(){
+  function tick(){
+    var left=Math.max(0,Math.round((endAt-Date.now())/1000)),el=$("#tm");
+    if(el)el.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+    if(left<=0){clearInterval(timer);var f=$("#examForm");if(f)submitExam(new FormData(f),true)}
+  }
+  tick();timer=setInterval(tick,500);
+}
+function submitExam(fd,auto){
+  if(attempted(param)){go("results");return}
+  var qs=db.questions.filter(function(q){return q.eid===param}),score=0,total=0,i;
+  for(i=0;i<qs.length;i++){total+=qs[i].marks;if(fd.get("q"+qs[i].id)===qs[i].ok)score+=qs[i].marks}
+  var pct=total?Math.round(score*10000/total)/100:0;
+  var g=pct>=90?"O":pct>=80?"A+":pct>=70?"A":pct>=60?"B":pct>=50?"C":"F";
+  db.results.push({id:nid(),sid:me.id,eid:param,score:score,total:total,pct:pct.toFixed(2),grade:g,date:new Date().toLocaleString()});
+  save();
+  Q("INSERT INTO results (student_id, exam_id, score, total, percentage, grade)\nVALUES ("+me.id+", "+param+", "+score+", "+total+", "+pct.toFixed(2)+", '"+g+"');\nCOMMIT;");
+  flash("ok",(auto?"Time is up. Exam submitted automatically. ":"Exam submitted. ")+"You scored "+score+" / "+total+" (Grade "+g+").");
+  go("results");
+}
+var H={
+  register:function(f){
+    var email=String(f.email).trim().toLowerCase();
+    if(db.students.some(function(s){return s.email===email})){flash("er","Email already registered.");go("register");return}
+    db.students.push({id:nid(),name:String(f.name).trim(),email:email,pw:hs(f.password),dept:String(f.department).trim(),role:"STUDENT"});
+    save();
+    Q("INSERT INTO students (name, email, password, department)\nVALUES ('"+String(f.name).trim()+"', '"+email+"', '****', '"+String(f.department).trim()+"');");
+    flash("ok","Registered successfully. Please log in.");go("login");
+  },
+  login:function(f){
+    var email=String(f.email).trim().toLowerCase(),pw=hs(f.password);
+    var u=db.students.filter(function(s){return s.email===email&&s.pw===pw})[0];
+    Q("SELECT student_id, name, role FROM students WHERE email='"+email+"' AND password='****';");
+    if(!u){flash("er","Invalid email or password.");go("login");return}
+    me=u;go(u.role==="ADMIN"?"admin":"exams");
+  },
+  submit:function(f){submitExam(new FormData($("#examForm")),false)},
+  profile:function(f){
+    me.name=String(f.name).trim();me.dept=String(f.department).trim();save();
+    Q("UPDATE students SET name='"+me.name+"', department='"+me.dept+"' WHERE student_id="+me.id+";");
+    flash("ok","Profile updated.");go("profile");
+  },
+  addexam:function(f){
+    db.exams.push({id:nid(),title:String(f.title).trim(),subject:String(f.subject).trim(),dur:Number(f.duration),total:0});save();
+    Q("INSERT INTO exams (title, subject, duration)\nVALUES ('"+String(f.title).trim()+"', '"+String(f.subject).trim()+"', "+Number(f.duration)+");");
+    flash("ok","Exam added. Now add questions to it.");go("admin");
+  },
+  addq:function(f){
+    var e=examById(Number(f.eid)),m=Number(f.marks);
+    if(!e){flash("er","Select an exam first.");go("admin");return}
+    db.questions.push({id:nid(),eid:e.id,text:String(f.text).trim(),o:{A:f.a,B:f.b,C:f.c,D:f.d},ok:f.ok,marks:m});
+    e.total+=m;save();
+    Q("INSERT INTO questions (exam_id, question_text, option_a, option_b, option_c, option_d, correct_option, marks)\nVALUES ("+e.id+", '"+String(f.text).trim()+"', ..., '"+f.ok+"', "+m+");\nUPDATE exams SET total_marks = total_marks + "+m+" WHERE exam_id="+e.id+";\nCOMMIT;");
+    flash("ok","Question added.");go("admin");
+  }
+};
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-go]");
+  if(b){go(b.getAttribute("data-go"),b.getAttribute("data-p"))}
+});
+document.addEventListener("submit",function(e){
+  e.preventDefault();
+  var f=e.target,fn=H[f.getAttribute("data-f")];
+  if(fn)fn(Object.fromEntries(new FormData(f)));
+});
+$("#reset").addEventListener("click",function(){
+  if(!confirm("Delete all demo data and start fresh?"))return;
+  try{localStorage.removeItem(KEY)}catch(e){}
+  db=seed();me=null;sqlTxt="";flash("ok","Demo data reset.");go("login");
+});
+render();
+</script>
+</body>
+</html>
